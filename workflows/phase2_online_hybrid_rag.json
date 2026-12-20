@@ -1,0 +1,419 @@
+{
+  "name": "Week2 - Week2 - Online Gardening Agent : Online Hybrid RAG",
+  "nodes": [
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.5,
+      "position": [
+        -784,
+        -112
+      ],
+      "id": "59ad8634-b77a-4015-bb11-58ab06cdeead",
+      "name": "When chat message received",
+      "webhookId": "289f4998-ed64-43b5-ab8b-e15e7d3bc0d3"
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "a5497180-800e-4ee1-9b95-553867c5033e",
+              "name": "query",
+              "value": "={{ $json.chatInput || $json.query }}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        -624,
+        -112
+      ],
+      "id": "270cb1c2-21fa-47ae-beec-62e84059e8a3",
+      "name": "Normalize Query"
+    },
+    {
+      "parameters": {
+        "mode": "load",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "gardening-kb",
+          "mode": "list",
+          "cachedResultName": "gardening-kb"
+        },
+        "prompt": "={{ $json.query }}",
+        "topK": 8,
+        "options": {
+          "pineconeNamespace": "gardening_v1"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        -432,
+        48
+      ],
+      "id": "4a1e252c-a54b-43bc-b94c-c5b557908159",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "1sxKGkTseB0WWZXJ",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        -384,
+        240
+      ],
+      "id": "0d94e5bb-27a9-406b-beff-6c79499513f4",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "QvgqK8vTU8hYVEzN",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "fileSelector": "D:/MavenGenAcademy/Week-2/n8n_files/bm25_index.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -432,
+        -192
+      ],
+      "id": "f6452d4b-99f4-4df2-ba0d-ae0e16b5f870",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map((item, idx) => {\n  const doc = item.json.document || item.json;\n  const meta = doc.metadata || {};\n  return {\n    json: {\n      source: 'dense',\n      id: `${meta.doc_id || doc.doc_id || 'DOC-' + (idx + 1)}#0`,\n      doc_id: meta.doc_id || doc.doc_id || `DOC-${idx + 1}`,\n      doc_type: meta.doc_type || doc.doc_type || 'general',\n      text: doc.pageContent || doc.text || '',\n      rank: idx + 1,\n      score: item.json.score ?? null\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        48
+      ],
+      "id": "32d82f7a-6fa4-4803-8699-76d781d5d856",
+      "name": "Format Dense Ranks"
+    },
+    {
+      "parameters": {
+        "operation": "fromJson",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.extractFromFile",
+      "typeVersion": 1.2,
+      "position": [
+        -272,
+        -192
+      ],
+      "id": "22940c9f-a4a3-4a73-b05f-cf9183411593",
+      "name": "Extract from File"
+    },
+    {
+      "parameters": {
+        "jsCode": "const STOPWORDS = new Set([\n  'a','an','and','are','as','at','be','by','for','from','has','have','in','is',\n  'it','of','on','or','that','the','to','with','into','your','you','can','will'\n]);\n\nfunction tokenize(text) {\n  return (text || '')\n    .toLowerCase()\n    .replace(/[^a-z0-9_-]+/g, ' ')\n    .split(/\\s+/)\n    .filter(t => t.length > 1 && !STOPWORDS.has(t));\n}\n\n// Pull query directly from Normalize Query node so we don't need an extra Merge\nconst query = $('Normalize Query').first().json.query;\nconst raw = $input.first().json;\nconst unwrapped = raw.data ?? raw;\nconst payload = Array.isArray(unwrapped) ? unwrapped[0] : unwrapped;\nconst index = payload.index ?? payload;\nconst { k1, b, N, avgdl, df, postings, docs } = index;\n\nconst qTokens = tokenize(query);\nconst scores = new Map();\n\nfor (const tok of qTokens) {\n  const plist = postings[tok];\n  if (!plist) continue;\n  const nqi = df[tok] || 0;\n  const idf = Math.log(1 + (N - nqi + 0.5) / (nqi + 0.5));\n  for (const { docIdx, tf } of plist) {\n    const doc = docs[docIdx];\n    const denom = tf + k1 * (1 - b + b * (doc.len / avgdl));\n    const contrib = idf * ((tf * (k1 + 1)) / denom);\n    scores.set(docIdx, (scores.get(docIdx) || 0) + contrib);\n  }\n}\n\nconst ranked = [...scores.entries()]\n  .sort((a, b) => b[1] - a[1])\n  .slice(0, 8)\n  .map(([docIdx, score], i) => ({\n    json: {\n      source: 'bm25',\n      id: docs[docIdx].id,\n      doc_id: docs[docIdx].doc_id,\n      doc_type: docs[docIdx].doc_type,\n      text: docs[docIdx].text,\n      rank: i + 1,\n      score\n    }\n  }));\n\nreturn ranked.length ? ranked : [];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -112,
+        -192
+      ],
+      "id": "4bb68e2a-e3b8-4601-8d2f-ba0877c4791a",
+      "name": "BM25 Search"
+    },
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.3,
+      "position": [
+        48,
+        -64
+      ],
+      "id": "30d4a8d2-6ca6-4bcc-a792-44415a200ab1",
+      "name": "Append"
+    },
+    {
+      "parameters": {
+        "jsCode": "const K = 60;\nconst TOP_N = 5;\n\nconst query = $('Normalize Query').first().json.query;\nconst items = $input.all();\n\nfunction deriveTitle(record, docId) {\n  // 1. Prefer an explicit title/heading field if your index/metadata has one\n  const explicit =\n    record.title ||\n    record.metadata?.title ||\n    record.heading ||\n    '';\n  if (typeof explicit === 'string' && explicit.trim()) {\n    return explicit.trim();\n  }\n\n  // 2. Otherwise extract the short lead phrase right after \"[DOC-ID] \"\n  const rawText = typeof record.text === 'string' ? record.text.trim() : '';\n  const withoutId = rawText.replace(/^\\[[A-Z]+-\\d+\\]\\s*/i, '');\n\n  // Cut before common sentence/clause boundaries so titles stay concise\n  const lead = withoutId\n    .split(/\\s+(?:are|is|thrive|require|needs|appear|causes?|controls?)\\b|[.;]/i)[0]\n    .trim();\n\n  if (lead) {\n    return lead.length > 70 ? `${lead.slice(0, 67).trim()}...` : lead;\n  }\n\n  return docId;\n}\n\nconst fused = new Map();\nconst seenPerBranch = new Set();\n\nfor (const item of items) {\n  const r = item?.json || {};\n  const source = r.source;\n  const key = r.id || r.doc_id;\n\n  // Skip empty placeholder rows (e.g., if BM25 returns 0 items with Always Output Data ON)\n  if (!source || !key) continue;\n\n  // Prevent double-counting the same chunk inside a single retrieval branch\n  const branchKey = `${source}:${key}`;\n  if (seenPerBranch.has(branchKey)) continue;\n  seenPerBranch.add(branchKey);\n\n  const rank = Number(r.rank);\n  if (!Number.isFinite(rank) || rank <= 0) continue;\n\n  const docId = r.doc_id || key;\n  const derivedTitle = deriveTitle(r, docId);\n\n  const existing = fused.get(key) || {\n    id: r.id || key,\n    doc_id: docId,\n    doc_type: r.doc_type || 'unknown',\n    title: derivedTitle,\n    text: r.text || '',\n    rrf_score: 0,\n    dense_rank: null,\n    bm25_rank: null,\n  };\n\n  if (!existing.text && r.text) existing.text = r.text;\n  if (existing.doc_type === 'unknown' && r.doc_type) existing.doc_type = r.doc_type;\n  if (existing.title === docId && derivedTitle !== docId) existing.title = derivedTitle;\n\n  existing.rrf_score += 1 / (K + rank);\n\n  if (source === 'dense') {\n    existing.dense_rank = existing.dense_rank === null ? rank : Math.min(existing.dense_rank, rank);\n  } else if (source === 'bm25') {\n    existing.bm25_rank = existing.bm25_rank === null ? rank : Math.min(existing.bm25_rank, rank);\n  }\n\n  fused.set(key, existing);\n}\n\nconst topChunks = [...fused.values()]\n  .sort((a, b) => {\n    if (b.rrf_score !== a.rrf_score) return b.rrf_score - a.rrf_score;\n    const bestRankA = Math.min(a.dense_rank ?? Infinity, a.bm25_rank ?? Infinity);\n    const bestRankB = Math.min(b.dense_rank ?? Infinity, b.bm25_rank ?? Infinity);\n    return bestRankA - bestRankB;\n  })\n  .slice(0, TOP_N);\n\nconst contextBlock = topChunks\n  .map((c) => `[${c.doc_id}] Title: ${c.title} | Type: ${c.doc_type}\\n${c.text}`)\n  .join('\\n\\n');\n\nreturn [\n  {\n    json: {\n      query,\n      topChunks,\n      contextBlock,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        192,
+        -64
+      ],
+      "id": "65a1089a-e7e7-43a5-a8b5-396801037d7e",
+      "name": "RRF Fusion"
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Context:\n{{ $json.contextBlock }}\n\nQuestion:\n{{ $json.query }}",
+        "messages": {
+          "messageValues": [
+            {
+              "message": "You are a gardening assistant. Answer ONLY using the provided context. For every factual claim, cite inline using the format (Title, [doc_id]) from Context—for example, (Powdery Mildew (DIS-PM-03), [PEST-003]). Do NOT write phrasing like \"[PEST-002] for whiteflies\" or call IDs \"the titles\". Never output the literal placeholder [doc_id] and never invent titles or IDs not present in Context. Do not list outside causes (such as nutrient deficiencies or underwatering) unless they appear in Context. If the context does not contain the answer, clearly state that you don't have that information in the knowledge base, and only mention remedies or care rules that appear in Context."
+            }
+          ]
+        },
+        "batching": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.chainLlm",
+      "typeVersion": 1.9,
+      "position": [
+        336,
+        -64
+      ],
+      "id": "acd667ca-7d08-4aa9-8d7d-adf673ad70ad",
+      "name": "Basic LLM Chain"
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:7b",
+        "options": {
+          "temperature": 0
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [
+        336,
+        128
+      ],
+      "id": "a86b48b7-4846-44dc-9d20-d7d5403eec0f",
+      "name": "Ollama Chat Model",
+      "credentials": {
+        "ollamaApi": {
+          "id": "QvgqK8vTU8hYVEzN",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const answers = $input.all().map((item) => item.json);\nconst chatInput = $('When chat message received').first()?.json ?? {};\n\nreturn [\n  {\n    json: {\n      executionId: $execution.id,\n      workflowId: $workflow.id,\n      workflowName: $workflow.name,\n      status: \"success\",\n      finishedAt: new Date().toISOString(),\n      question: chatInput.chatInput ?? chatInput.text ?? null,\n      output: answers,\n    },\n  },\n];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        -64
+      ],
+      "id": "d52963fa-3f5e-42f3-8cfc-43194589b2b8",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "workflowId": {
+          "__rl": true,
+          "value": "mtYqgI8A8VTWinnC",
+          "mode": "list",
+          "cachedResultUrl": "/workflow/mtYqgI8A8VTWinnC",
+          "cachedResultName": "Success Logger"
+        },
+        "workflowInputs": {
+          "mappingMode": "defineBelow",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": true
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.executeWorkflow",
+      "typeVersion": 1.4,
+      "position": [
+        816,
+        -64
+      ],
+      "id": "39bfcadb-5f0a-4f65-9f6d-5731bfe99c60",
+      "name": "Call 'Success Logger'"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When chat message received": {
+      "main": [
+        [
+          {
+            "node": "Normalize Query",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalize Query": {
+      "main": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "main": [
+        [
+          {
+            "node": "Format Dense Ranks",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read/Write Files from Disk": {
+      "main": [
+        [
+          {
+            "node": "Extract from File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract from File": {
+      "main": [
+        [
+          {
+            "node": "BM25 Search",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "BM25 Search": {
+      "main": [
+        [
+          {
+            "node": "Append",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Dense Ranks": {
+      "main": [
+        [
+          {
+            "node": "Append",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Append": {
+      "main": [
+        [
+          {
+            "node": "RRF Fusion",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "RRF Fusion": {
+      "main": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Basic LLM Chain",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Basic LLM Chain": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Call 'Success Logger'",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "424b651b-a2d9-47cf-b912-17c548c75468",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a67727a4939416ece0a6ddd84d54c1666df5822bb5fd06a0aeaa421f4c19cb85"
+  },
+  "nodeGroups": [],
+  "id": "t6tGZX58pY7s90KG",
+  "tags": []
+}

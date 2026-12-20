@@ -1,0 +1,142 @@
+{
+  "name": "Success Logger",
+  "nodes": [
+    {
+      "parameters": {
+        "inputSource": "passthrough"
+      },
+      "type": "n8n-nodes-base.executeWorkflowTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        -1120,
+        -112
+      ],
+      "id": "a4d2e555-c661-4a6d-8f79-7dda8ce082dd",
+      "name": "When Executed by Another Workflow"
+    },
+    {
+      "parameters": {
+        "jsCode": "const triggerItem = $('When Executed by Another Workflow').first()?.json ?? {};\nconst apiItem = $input.first()?.json ?? {};\nconst exec = apiItem?.id ? apiItem : (apiItem?.data ?? apiItem);\n\nconst rawId = triggerItem.executionId ?? exec?.id ?? 'test';\nconst safeId = String(rawId).replace(/[^a-zA-Z0-9_-]/g, '_');\nconst filePath =\n  triggerItem.filePath ||\n  `D:/MavenGenAcademy/Week-2/n8n_files/exec_${safeId}.json`;\n\nconst runData =\n  exec?.data?.resultData?.runData ??\n  exec?.resultData?.runData ??\n  null;\n\nconst nodeTrace = [];\nif (runData && typeof runData === 'object') {\n  for (const [nodeName, runs] of Object.entries(runData)) {\n    if (!Array.isArray(runs)) continue;\n    runs.forEach((run, runIndex) => {\n      const mainOutputs = run?.data?.main ?? [];\n      const outputItemCount = Array.isArray(mainOutputs)\n        ? mainOutputs.reduce(\n            (sum, branch) => sum + (Array.isArray(branch) ? branch.length : 0),\n            0\n          )\n        : 0;\n      nodeTrace.push({\n        nodeName,\n        runIndex,\n        executionIndex: run?.executionIndex ?? null,\n        status: run?.error ? 'error' : 'success',\n        startTimeIso: run?.startTime ? new Date(run.startTime).toISOString() : null,\n        durationMs: run?.executionTime ?? null,\n        outputItemCount,\n        errorMessage: run?.error?.message ?? null,\n      });\n    });\n  }\n  nodeTrace.sort((a, b) => (a.executionIndex ?? 999999) - (b.executionIndex ?? 999999));\n}\n\n// Extract the complete static workflow path (nodes + edges) from workflowData\nconst wfNodes = Array.isArray(exec?.workflowData?.nodes) ? exec.workflowData.nodes : [];\nconst wfConnections = exec?.workflowData?.connections ?? {};\nconst edges = [];\n\nfor (const [sourceNode, outputs] of Object.entries(wfConnections)) {\n  const mainOutputs = outputs?.main ?? [];\n  mainOutputs.forEach((targets, sourceIndex) => {\n    if (!Array.isArray(targets)) return;\n    targets.forEach((t) => {\n      if (t?.node) {\n        edges.push({\n          from: sourceNode,\n          fromOutputIndex: sourceIndex,\n          to: t.node,\n          toInputIndex: t.index ?? 0,\n          type: t.type ?? 'main',\n        });\n      }\n    });\n  });\n}\n\nconst logPayload = {\n  loggedAt: new Date().toISOString(),\n  executionId: String(rawId),\n  filePath,\n  executionMeta: {\n    status: exec?.status ?? triggerItem.status ?? 'unknown',\n    finished: exec?.finished ?? null,\n    mode: exec?.mode ?? null,\n    startedAt: exec?.startedAt ?? null,\n    stoppedAt: exec?.stoppedAt ?? null,\n    runDataKeysCount: runData ? Object.keys(runData).length : 0,\n    totalNodeRuns: nodeTrace.length,\n    note:\n      nodeTrace.length === 0\n        ? 'runData was empty during sub-workflow read (parent execution still running); use a post-run exporter for completed per-node timings.'\n        : null,\n  },\n  records: [\n    {\n      executionId: String(rawId),\n      workflowId: triggerItem.workflowId ?? exec?.workflowId ?? null,\n      workflowName: triggerItem.workflowName ?? exec?.workflowData?.name ?? null,\n      status: triggerItem.status ?? 'success',\n      finishedAt: triggerItem.finishedAt ?? null,\n      question: triggerItem.question ?? null,\n      output: triggerItem.output ?? null,\n    },\n  ],\n  workflowGraph: {\n    nodes: wfNodes.map((n) => ({\n      name: n.name,\n      type: n.type,\n      disabled: Boolean(n.disabled),\n    })),\n    edges,\n  },\n  nodeTrace,\n};\n\nconst jsonText = JSON.stringify(logPayload, null, 2) + '\\n';\nconst binaryData = await this.helpers.prepareBinaryData(\n  Buffer.from(jsonText, 'utf8'),\n  `exec_${safeId}.json`,\n  'application/json'\n);\n\nreturn [{ json: logPayload, binary: { data: binaryData } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -576,
+        -112
+      ],
+      "id": "5c93ad46-e541-458d-a1c2-372dad11a1a0",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "={{ $json.filePath }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        -384,
+        -112
+      ],
+      "id": "996e1e9b-24da-4f7e-9cd4-0b5cc8d42bc8",
+      "name": "Read/Write Files from Disk"
+    },
+    {
+      "parameters": {
+        "amount": 2
+      },
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.3,
+      "position": [
+        -928,
+        -112
+      ],
+      "id": "7b8c4ed5-41be-4c79-af07-f6595f18561c",
+      "name": "Wait",
+      "webhookId": "67979dab-7990-459e-be39-5d89afd6da7e"
+    },
+    {
+      "parameters": {
+        "url": "=http://localhost:5678/api/v1/executions/{{ $('When Executed by Another Workflow').first().json.executionId }}?includeData=true",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-N8N-API-KEY",
+              "value": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiI2YWFhYTdlZi1kMWQzLTQxMWItODU3ZC1hZDQ2MmVkMzJhNmMiLCJpc3MiOiJuOG4iLCJqdGkiOiIwYjE2YzFkYy0zODQyLTRkMzQtYmZhOC00NjVkZmUyODMwZWQiLCJpYXQiOjE3OTc2NzA0NjQsImV4cCI6MTgwNTQyODgwMCwiYXVkIjoicHVibGljLWFwaSJ9.8CrCEFRlA39H_ZDu35ka2ECJKdPt7WkucyaD8TqIue8"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        -752,
+        -112
+      ],
+      "id": "429e94cf-9bd4-478d-a757-a671667d147f",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When Executed by Another Workflow": {
+      "main": [
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "8afaed01-483f-4b65-bb64-76b5ddad1d6e",
+  "meta": {
+    "instanceId": "a67727a4939416ece0a6ddd84d54c1666df5822bb5fd06a0aeaa421f4c19cb85"
+  },
+  "nodeGroups": [],
+  "id": "mtYqgI8A8VTWinnC",
+  "tags": []
+}

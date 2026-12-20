@@ -1,0 +1,267 @@
+{
+  "name": "Week2 - Offline KB Ingestion",
+  "nodes": [
+    {
+      "parameters": {},
+      "type": "n8n-nodes-base.manualTrigger",
+      "typeVersion": 1,
+      "position": [
+        -496,
+        -80
+      ],
+      "id": "d936f750-0d2a-4a7d-a48a-7b7ef8aba44d",
+      "name": "When clicking ‘Execute workflow’"
+    },
+    {
+      "parameters": {
+        "mode": "insert",
+        "pineconeIndex": {
+          "__rl": true,
+          "value": "gardening-kb",
+          "mode": "list",
+          "cachedResultName": "gardening-kb"
+        },
+        "options": {
+          "pineconeNamespace": "gardening_v1"
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+      "typeVersion": 1.4,
+      "position": [
+        -64,
+        -80
+      ],
+      "id": "95e1fba3-73d1-4d62-a96d-f9f365fa5714",
+      "name": "Pinecone Vector Store",
+      "credentials": {
+        "pineconeApi": {
+          "id": "1sxKGkTseB0WWZXJ",
+          "name": "Pinecone account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "model": "nomic-embed-text:latest"
+      },
+      "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+      "typeVersion": 1,
+      "position": [
+        -96,
+        96
+      ],
+      "id": "f3710826-442d-49ae-9904-6c123ebc59fc",
+      "name": "Embeddings Ollama",
+      "credentials": {
+        "ollamaApi": {
+          "id": "QvgqK8vTU8hYVEzN",
+          "name": "Ollama account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsonMode": "expressionData",
+        "jsonData": "={{ $json.pageContent }}",
+        "textSplittingMode": "custom",
+        "options": {
+          "metadata": {
+            "metadataValues": [
+              {
+                "name": "doc_id",
+                "value": "={{ $json.doc_id }}"
+              },
+              {
+                "name": "doc_type",
+                "value": "={{ $json.doc_type }}"
+              }
+            ]
+          }
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.documentDefaultDataLoader",
+      "typeVersion": 1.1,
+      "position": [
+        80,
+        64
+      ],
+      "id": "7213508b-8042-45ca-afbb-74edaf4ff620",
+      "name": "Default Data Loader"
+    },
+    {
+      "parameters": {
+        "chunkSize": 500,
+        "chunkOverlap": 100,
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.textSplitterRecursiveCharacterTextSplitter",
+      "typeVersion": 1,
+      "position": [
+        192,
+        208
+      ],
+      "id": "2851fd53-8f5b-495f-bf85-0b8c82822069",
+      "name": "Recursive Character Text Splitter"
+    },
+    {
+      "parameters": {
+        "jsCode": "const rawDocs = [\n  {\n    doc_id: \"CROP-001\",\n    content: \"Cherry Tomatoes (Solanum lycopersicum var. cerasiforme) thrive in containers of at least 12-14 inches deep and wide with drainage holes. They require 6-8 hours of direct sunlight daily. Optimal daytime temperatures range from 21C to 29C; temperatures above 32C cause blossom drop. Use a potting mix of 40% coco peat, 30% vermicompost, 20% garden soil, and 10% perlite. Water deeply when the top 1 inch of soil feels dry. Feed with balanced NPK 10-10-10 every 14 days during vegetative growth, switching to NPK 5-10-10 once flowering begins.\",\n    metadata: { doc_type: \"crop_profile\", crop_name: \"cherry_tomato\", season: \"year_round_warm\", sunlight_level: \"full_sun\", container_size: \"large_12in_plus\", region: \"tropical_subtropical\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"CROP-002\",\n    content: \"Sweet Basil (Ocimum basilicum) grows best in 6-8 inch pots with well-draining soil. Needs 4-6 hours of direct sunlight. Ideal temperature is 20C to 28C; sensitive to frost and cold drafts below 15C. Keep soil consistently moist but never waterlogged. Pinch off flower buds regularly to encourage bushy leaf growth. Basil is an excellent companion plant for tomatoes, helping repel aphids and whiteflies while improving flavor.\",\n    metadata: { doc_type: \"crop_profile\", crop_name: \"sweet_basil\", season: \"warm\", sunlight_level: \"partial_to_full_sun\", container_size: \"small_6in\", region: \"tropical_subtropical\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"CROP-003\",\n    content: \"Spinach (Spinacia oleracea) is a cool-season leafy green suited for shallow wide containers (6-8 inches deep). Requires 3-5 hours of direct sunlight or bright partial shade. Germinates and grows best between 15C and 24C; bolts quickly above 28C. Soil mix: 50% coco peat, 40% vermicompost, 10% sand for drainage. Harvest outer leaves 35-45 days after sowing for continuous cut-and-come-again yields.\",\n    metadata: { doc_type: \"crop_profile\", crop_name: \"spinach\", season: \"cool_winter\", sunlight_level: \"partial_shade\", container_size: \"small_6in\", region: \"tropical_subtropical\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"CROP-004\",\n    content: \"Green Chillies (Capsicum annuum) require 10-12 inch deep containers and 6+ hours of full sun. Optimal temperature is 20C to 30C. Avoid overwatering—let the top 1.5 inches dry out between waterings to prevent root rot and flower drop. Support tall varieties with a stake. Companion plants include marigolds and basil. Feed with organic potash-rich fertilizer (e.g., banana peel tea or NPK 5-10-10) during fruiting.\",\n    metadata: { doc_type: \"crop_profile\", crop_name: \"green_chilli\", season: \"year_round_warm\", sunlight_level: \"full_sun\", container_size: \"medium_10in\", region: \"tropical_subtropical\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"SOIL-001\",\n    content: \"Standard Container Potting Mix (Recipe A - General Vegetables): Combine 40% buffered coco peat, 30% matured vermicompost, 20% loamy garden soil, and 10% perlite or coarse river sand. Add 1 tablespoon of neem cake powder per 5 liters of mix as an organic preventative against soil-borne fungal pathogens and nematodes. Target pH is 6.0 to 6.8.\",\n    metadata: { doc_type: \"soil_recipe\", crop_name: \"all_vegetables\", season: \"all\", sunlight_level: \"all\", container_size: \"all\", region: \"all\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"PEST-001\",\n    content: \"Aphids (PEST-APH-01) appear as tiny green, black, or white clusters under young leaves and stems, causing curled leaves and sticky honeydew. Organic Treatment Protocol: Mix 5 ml cold-pressed neem oil + 2 ml mild liquid soap in 1 liter of warm water. Spray thoroughly on leaf undersides in the late evening (after sunset) to avoid leaf burn and protect pollinators. Repeat every 5 days for 3 cycles. Companion deterrent: plant marigold or sweet basil nearby.\",\n    metadata: { doc_type: \"pest_control\", crop_name: \"all_vegetables\", pest_code: \"PEST-APH-01\", season: \"all\", sunlight_level: \"all\", container_size: \"all\", region: \"all\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"PEST-002\",\n    content: \"Whiteflies (PEST-WFL-02) are tiny white moth-like insects that fly up when foliage is disturbed; they transmit leaf curl virus in chillies and tomatoes. Control Protocol: Hang yellow sticky traps 2-4 inches above plant canopy. Apply neem oil spray (5 ml/L + emulsifier) every 4-5 days. Ensure good air circulation by pruning dense lower leaves.\",\n    metadata: { doc_type: \"pest_control\", crop_name: \"tomato_chilli\", pest_code: \"PEST-WFL-02\", season: \"warm\", sunlight_level: \"all\", container_size: \"all\", region: \"all\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"PEST-003\",\n    content: \"Powdery Mildew (DIS-PM-03) appears as white powdery spots on upper leaf surfaces, common during high humidity (>70%) and cool nights. Organic Remedy: Mix 1 tablespoon baking soda + 1/2 teaspoon mild liquid soap in 1 liter of water and spray affected leaves weekly. Improve airflow between pots and always water at the soil base, never overhead.\",\n    metadata: { doc_type: \"pest_control\", crop_name: \"all_vegetables\", pest_code: \"DIS-PM-03\", season: \"monsoon_winter\", sunlight_level: \"all\", container_size: \"all\", region: \"all\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"WATER-001\",\n    content: \"Weather-Adjusted Watering Rule: When local daytime highs exceed 30C or humidity drops below 40%, check container moisture twice daily and water early morning (6-8 AM). During rain or humidity above 80%, skip watering if the top 1 inch of soil is damp. Always ensure 10-20% water drains out the bottom to flush excess mineral salts.\",\n    metadata: { doc_type: \"care_guide\", crop_name: \"all_vegetables\", season: \"all\", sunlight_level: \"all\", container_size: \"all\", region: \"all\", updated_at: \"2026-12-15\" }\n  },\n  {\n    doc_id: \"COMP-001\",\n    content: \"Companion Planting & Crop Rotation Matrix: Tomatoes pair well with Basil (repels aphids/whiteflies) and Marigolds (deters nematodes). Avoid planting Tomatoes near Potatoes or Fennel. After harvesting fruiting crops (tomatoes, chillies), rotate soil to leafy greens (spinach, coriander) or legumes to rebalance nitrogen levels.\",\n    metadata: { doc_type: \"companion_rotation\", crop_name: \"all_vegetables\", season: \"all\", sunlight_level: \"all\", container_size: \"all\", region: \"all\", updated_at: \"2026-12-15\" }\n  }\n];\n\nreturn rawDocs.map(doc => {\n  // Normalize whitespace and flatten metadata for easy n8n expression mapping\n  const cleanContent = doc.content.replace(/\\s+/g, ' ').trim();\n  return {\n    json: {\n      doc_id: doc.doc_id,\n      pageContent: `[${doc.doc_id}] ${cleanContent}`,\n      doc_type: doc.metadata.doc_type,\n      crop_name: doc.metadata.crop_name,\n      season: doc.metadata.season,\n      sunlight_level: doc.metadata.sunlight_level,\n      container_size: doc.metadata.container_size,\n      region: doc.metadata.region,\n      pest_code: doc.metadata.pest_code || \"none\",\n      updated_at: doc.metadata.updated_at\n    }\n  };\n});"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -288,
+        -80
+      ],
+      "id": "6c376688-eea2-46cc-9bf4-e695b273b1fc",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "jsCode": "const STOPWORDS = new Set([\n  'a','an','and','are','as','at','be','by','for','from','has','have','in','is',\n  'it','of','on','or','that','the','to','with','into','your','you','can','will'\n]);\n\nfunction tokenize(text) {\n  return (text || '')\n    .toLowerCase()\n    .replace(/[^a-z0-9_-]+/g, ' ')\n    .split(/\\s+/)\n    .filter(t => t.length > 1 && !STOPWORDS.has(t));\n}\n\nconst items = $input.all();\nconst docs = items.map((item, idx) => {\n  const j = item.json;\n  const docId = j.doc_id || `DOC-${idx + 1}`;\n  const text = j.pageContent || j.text || '';\n  const tokens = tokenize(text);\n  const tf = {};\n  for (const tok of tokens) tf[tok] = (tf[tok] || 0) + 1;\n  return {\n    id: `${docId}#0`,\n    doc_id: docId,\n    doc_type: j.doc_type || 'general',\n    text,\n    len: tokens.length,\n    tf\n  };\n});\n\nconst N = docs.length;\nconst avgdl = docs.reduce((s, d) => s + d.len, 0) / Math.max(N, 1);\n\nconst df = {};\nconst postings = {}; // token -> [{ docIdx, tf }]\ndocs.forEach((d, docIdx) => {\n  for (const [tok, freq] of Object.entries(d.tf)) {\n    df[tok] = (df[tok] || 0) + 1;\n    if (!postings[tok]) postings[tok] = [];\n    postings[tok].push({ docIdx, tf: freq });\n  }\n});\n\nconst index = {\n  version: 1,\n  k1: 1.5,\n  b: 0.75,\n  N,\n  avgdl,\n  df,\n  postings,\n  docs\n};\n\nreturn [{ json: { index } }];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        -80,
+        -256
+      ],
+      "id": "2504b9bb-0daa-4667-9741-02b33b0656db",
+      "name": "Build BM25 Index"
+    },
+    {
+      "parameters": {
+        "operation": "toJson",
+        "options": {
+          "fileName": "bm25_index.json"
+        }
+      },
+      "type": "n8n-nodes-base.convertToFile",
+      "typeVersion": 1.2,
+      "position": [
+        112,
+        -256
+      ],
+      "id": "a05fa351-b0ec-4ea3-b7fe-3b7812f60e19",
+      "name": "Convert to File"
+    },
+    {
+      "parameters": {
+        "operation": "write",
+        "fileName": "D:\\MavenGenAcademy\\Week-2\\n8n_files\\bm25_index.json",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.readWriteFile",
+      "typeVersion": 1.1,
+      "position": [
+        336,
+        -256
+      ],
+      "id": "06126ebf-bb02-4c13-94da-9d8e3f6a70d3",
+      "name": "Read/Write Files from Disk"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "When clicking ‘Execute workflow’": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pinecone Vector Store": {
+      "main": [
+        []
+      ]
+    },
+    "Embeddings Ollama": {
+      "ai_embedding": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_embedding",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Default Data Loader": {
+      "ai_document": [
+        [
+          {
+            "node": "Pinecone Vector Store",
+            "type": "ai_document",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Recursive Character Text Splitter": {
+      "ai_textSplitter": [
+        [
+          {
+            "node": "Default Data Loader",
+            "type": "ai_textSplitter",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "Build BM25 Index",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Pinecone Vector Store",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build BM25 Index": {
+      "main": [
+        [
+          {
+            "node": "Convert to File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convert to File": {
+      "main": [
+        [
+          {
+            "node": "Read/Write Files from Disk",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "c0062a59-2869-4d02-8cd1-a2444c98d8cb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "a67727a4939416ece0a6ddd84d54c1666df5822bb5fd06a0aeaa421f4c19cb85"
+  },
+  "nodeGroups": [],
+  "id": "WF03a7Fkb7DhmJl5",
+  "tags": []
+}

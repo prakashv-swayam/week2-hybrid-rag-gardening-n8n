@@ -1,0 +1,122 @@
+[
+  {
+    "doc_id": "CROP-001",
+    "pageContent": "[CROP-001] Cherry Tomatoes (Solanum lycopersicum var. cerasiforme) thrive in containers of at least 12-14 inches deep and wide with drainage holes. They require 6-8 hours of direct sunlight daily. Optimal daytime temperatures range from 21C to 29C; temperatures above 32C cause blossom drop. Use a potting mix of 40% coco peat, 30% vermicompost, 20% garden soil, and 10% perlite. Water deeply when the top 1 inch of soil feels dry. Feed with balanced NPK 10-10-10 every 14 days during vegetative growth, switching to NPK 5-10-10 once flowering begins.",
+    "doc_type": "crop_profile",
+    "crop_name": "cherry_tomato",
+    "season": "year_round_warm",
+    "sunlight_level": "full_sun",
+    "container_size": "large_12in_plus",
+    "region": "tropical_subtropical",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "CROP-002",
+    "pageContent": "[CROP-002] Sweet Basil (Ocimum basilicum) grows best in 6-8 inch pots with well-draining soil. Needs 4-6 hours of direct sunlight. Ideal temperature is 20C to 28C; sensitive to frost and cold drafts below 15C. Keep soil consistently moist but never waterlogged. Pinch off flower buds regularly to encourage bushy leaf growth. Basil is an excellent companion plant for tomatoes, helping repel aphids and whiteflies while improving flavor.",
+    "doc_type": "crop_profile",
+    "crop_name": "sweet_basil",
+    "season": "warm",
+    "sunlight_level": "partial_to_full_sun",
+    "container_size": "small_6in",
+    "region": "tropical_subtropical",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "CROP-003",
+    "pageContent": "[CROP-003] Spinach (Spinacia oleracea) is a cool-season leafy green suited for shallow wide containers (6-8 inches deep). Requires 3-5 hours of direct sunlight or bright partial shade. Germinates and grows best between 15C and 24C; bolts quickly above 28C. Soil mix: 50% coco peat, 40% vermicompost, 10% sand for drainage. Harvest outer leaves 35-45 days after sowing for continuous cut-and-come-again yields.",
+    "doc_type": "crop_profile",
+    "crop_name": "spinach",
+    "season": "cool_winter",
+    "sunlight_level": "partial_shade",
+    "container_size": "small_6in",
+    "region": "tropical_subtropical",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "CROP-004",
+    "pageContent": "[CROP-004] Green Chillies (Capsicum annuum) require 10-12 inch deep containers and 6+ hours of full sun. Optimal temperature is 20C to 30C. Avoid overwatering—let the top 1.5 inches dry out between waterings to prevent root rot and flower drop. Support tall varieties with a stake. Companion plants include marigolds and basil. Feed with organic potash-rich fertilizer (e.g., banana peel tea or NPK 5-10-10) during fruiting.",
+    "doc_type": "crop_profile",
+    "crop_name": "green_chilli",
+    "season": "year_round_warm",
+    "sunlight_level": "full_sun",
+    "container_size": "medium_10in",
+    "region": "tropical_subtropical",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "SOIL-001",
+    "pageContent": "[SOIL-001] Standard Container Potting Mix (Recipe A - General Vegetables): Combine 40% buffered coco peat, 30% matured vermicompost, 20% loamy garden soil, and 10% perlite or coarse river sand. Add 1 tablespoon of neem cake powder per 5 liters of mix as an organic preventative against soil-borne fungal pathogens and nematodes. Target pH is 6.0 to 6.8.",
+    "doc_type": "soil_recipe",
+    "crop_name": "all_vegetables",
+    "season": "all",
+    "sunlight_level": "all",
+    "container_size": "all",
+    "region": "all",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "PEST-001",
+    "pageContent": "[PEST-001] Aphids (PEST-APH-01) appear as tiny green, black, or white clusters under young leaves and stems, causing curled leaves and sticky honeydew. Organic Treatment Protocol: Mix 5 ml cold-pressed neem oil + 2 ml mild liquid soap in 1 liter of warm water. Spray thoroughly on leaf undersides in the late evening (after sunset) to avoid leaf burn and protect pollinators. Repeat every 5 days for 3 cycles. Companion deterrent: plant marigold or sweet basil nearby.",
+    "doc_type": "pest_control",
+    "crop_name": "all_vegetables",
+    "season": "all",
+    "sunlight_level": "all",
+    "container_size": "all",
+    "region": "all",
+    "pest_code": "PEST-APH-01",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "PEST-002",
+    "pageContent": "[PEST-002] Whiteflies (PEST-WFL-02) are tiny white moth-like insects that fly up when foliage is disturbed; they transmit leaf curl virus in chillies and tomatoes. Control Protocol: Hang yellow sticky traps 2-4 inches above plant canopy. Apply neem oil spray (5 ml/L + emulsifier) every 4-5 days. Ensure good air circulation by pruning dense lower leaves.",
+    "doc_type": "pest_control",
+    "crop_name": "tomato_chilli",
+    "season": "warm",
+    "sunlight_level": "all",
+    "container_size": "all",
+    "region": "all",
+    "pest_code": "PEST-WFL-02",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "PEST-003",
+    "pageContent": "[PEST-003] Powdery Mildew (DIS-PM-03) appears as white powdery spots on upper leaf surfaces, common during high humidity (>70%) and cool nights. Organic Remedy: Mix 1 tablespoon baking soda + 1/2 teaspoon mild liquid soap in 1 liter of water and spray affected leaves weekly. Improve airflow between pots and always water at the soil base, never overhead.",
+    "doc_type": "pest_control",
+    "crop_name": "all_vegetables",
+    "season": "monsoon_winter",
+    "sunlight_level": "all",
+    "container_size": "all",
+    "region": "all",
+    "pest_code": "DIS-PM-03",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "WATER-001",
+    "pageContent": "[WATER-001] Weather-Adjusted Watering Rule: When local daytime highs exceed 30C or humidity drops below 40%, check container moisture twice daily and water early morning (6-8 AM). During rain or humidity above 80%, skip watering if the top 1 inch of soil is damp. Always ensure 10-20% water drains out the bottom to flush excess mineral salts.",
+    "doc_type": "care_guide",
+    "crop_name": "all_vegetables",
+    "season": "all",
+    "sunlight_level": "all",
+    "container_size": "all",
+    "region": "all",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  },
+  {
+    "doc_id": "COMP-001",
+    "pageContent": "[COMP-001] Companion Planting & Crop Rotation Matrix: Tomatoes pair well with Basil (repels aphids/whiteflies) and Marigolds (deters nematodes). Avoid planting Tomatoes near Potatoes or Fennel. After harvesting fruiting crops (tomatoes, chillies), rotate soil to leafy greens (spinach, coriander) or legumes to rebalance nitrogen levels.",
+    "doc_type": "companion_rotation",
+    "crop_name": "all_vegetables",
+    "season": "all",
+    "sunlight_level": "all",
+    "container_size": "all",
+    "region": "all",
+    "pest_code": "none",
+    "updated_at": "2026-12-15"
+  }
+]

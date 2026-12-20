@@ -1,0 +1,191 @@
+{
+  "loggedAt": "2026-12-19T09:44:24.579Z",
+  "executionId": "64",
+  "filePath": "D:/MavenGenAcademy/Week-2/n8n_files/exec_64.json",
+  "executionMeta": {
+    "status": "running",
+    "finished": false,
+    "mode": "manual",
+    "startedAt": "2026-12-19T09:43:56.229Z",
+    "stoppedAt": null,
+    "runDataKeysCount": 0,
+    "totalNodeRuns": 0,
+    "note": "runData was empty during sub-workflow read (parent execution still running); use a post-run exporter for completed per-node timings."
+  },
+  "records": [
+    {
+      "executionId": "64",
+      "workflowId": "t6tGZX58pY7s90KG",
+      "workflowName": "Week2 - Week2 - Online Gardening Agent : Online Hybrid RAG",
+      "status": "success",
+      "finishedAt": "2026-12-19T09:44:22.450Z",
+      "question": "Why are the leaves on my potted plants turning yellow and how can I fix it naturally?",
+      "output": [
+        {
+          "text": "The information provided does not contain a direct cause for yellowing leaves. However, based on the context, overwatering can lead to issues like root rot and flower drop (CROP-004). To address this naturally, ensure the top 1.5 inches of soil dry out between waterings (CROP-004). Improving air circulation and ensuring proper drainage can also help prevent root-related issues."
+        }
+      ]
+    }
+  ],
+  "workflowGraph": {
+    "nodes": [
+      {
+        "name": "When chat message received",
+        "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+        "disabled": false
+      },
+      {
+        "name": "Normalize Query",
+        "type": "n8n-nodes-base.set",
+        "disabled": false
+      },
+      {
+        "name": "Pinecone Vector Store",
+        "type": "@n8n/n8n-nodes-langchain.vectorStorePinecone",
+        "disabled": false
+      },
+      {
+        "name": "Embeddings Ollama",
+        "type": "@n8n/n8n-nodes-langchain.embeddingsOllama",
+        "disabled": false
+      },
+      {
+        "name": "Read/Write Files from Disk",
+        "type": "n8n-nodes-base.readWriteFile",
+        "disabled": false
+      },
+      {
+        "name": "Format Dense Ranks",
+        "type": "n8n-nodes-base.code",
+        "disabled": false
+      },
+      {
+        "name": "Extract from File",
+        "type": "n8n-nodes-base.extractFromFile",
+        "disabled": false
+      },
+      {
+        "name": "BM25 Search",
+        "type": "n8n-nodes-base.code",
+        "disabled": false
+      },
+      {
+        "name": "Append",
+        "type": "n8n-nodes-base.merge",
+        "disabled": false
+      },
+      {
+        "name": "RRF Fusion",
+        "type": "n8n-nodes-base.code",
+        "disabled": false
+      },
+      {
+        "name": "Basic LLM Chain",
+        "type": "@n8n/n8n-nodes-langchain.chainLlm",
+        "disabled": false
+      },
+      {
+        "name": "Ollama Chat Model",
+        "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+        "disabled": false
+      },
+      {
+        "name": "Code in JavaScript",
+        "type": "n8n-nodes-base.code",
+        "disabled": false
+      },
+      {
+        "name": "Call 'Success Logger'",
+        "type": "n8n-nodes-base.executeWorkflow",
+        "disabled": false
+      }
+    ],
+    "edges": [
+      {
+        "from": "When chat message received",
+        "fromOutputIndex": 0,
+        "to": "Normalize Query",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Normalize Query",
+        "fromOutputIndex": 0,
+        "to": "Pinecone Vector Store",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Normalize Query",
+        "fromOutputIndex": 0,
+        "to": "Read/Write Files from Disk",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Pinecone Vector Store",
+        "fromOutputIndex": 0,
+        "to": "Format Dense Ranks",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Read/Write Files from Disk",
+        "fromOutputIndex": 0,
+        "to": "Extract from File",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Extract from File",
+        "fromOutputIndex": 0,
+        "to": "BM25 Search",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "BM25 Search",
+        "fromOutputIndex": 0,
+        "to": "Append",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Format Dense Ranks",
+        "fromOutputIndex": 0,
+        "to": "Append",
+        "toInputIndex": 1,
+        "type": "main"
+      },
+      {
+        "from": "Append",
+        "fromOutputIndex": 0,
+        "to": "RRF Fusion",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "RRF Fusion",
+        "fromOutputIndex": 0,
+        "to": "Basic LLM Chain",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Basic LLM Chain",
+        "fromOutputIndex": 0,
+        "to": "Code in JavaScript",
+        "toInputIndex": 0,
+        "type": "main"
+      },
+      {
+        "from": "Code in JavaScript",
+        "fromOutputIndex": 0,
+        "to": "Call 'Success Logger'",
+        "toInputIndex": 0,
+        "type": "main"
+      }
+    ]
+  },
+  "nodeTrace": []
+}
